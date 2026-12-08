@@ -27,32 +27,10 @@ import org.apache.uima.UIMAFramework;
 import org.apache.uima.cas.CAS;
 import org.apache.uima.cas.FeatureStructure;
 import org.apache.uima.cas.SerialFormat;
-import org.apache.uima.cas.impl.CASImpl;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.apache.uima.cas.impl.LowLevelCAS;
 import org.junit.jupiter.api.Test;
 
 class CasIOUtilsAlwaysHoldOnTest {
-  private static String oldHoldOntoFss;
-
-  @BeforeAll
-  static void setUp() throws Exception {
-    // Must set this to true, otherwise the test will not fail. Setting it to true will cause
-    // FSes which are not in any index to still be serialized out. When reading this data back,
-    // UIMA will find the non-indexed DocumentAnnotation and add it back without checking whether
-    // is was actually indexed or not.
-    oldHoldOntoFss = System.setProperty(CASImpl.ALWAYS_HOLD_ONTO_FSS, "true");
-  }
-
-  @AfterAll
-  static void tearDown() throws Exception {
-    if (oldHoldOntoFss != null) {
-      System.setProperty(CASImpl.ALWAYS_HOLD_ONTO_FSS, oldHoldOntoFss);
-    } else {
-      System.clearProperty(CASImpl.ALWAYS_HOLD_ONTO_FSS);
-    }
-  }
-
   @Test
   void thatDocumentAnnotationIsNotResurrected() throws Exception {
     var customDocAnnoTypeName = "org.apache.uima.testing.CustomDocumentAnnotation";
@@ -60,7 +38,17 @@ class CasIOUtilsAlwaysHoldOnTest {
     var tsd = UIMAFramework.getResourceSpecifierFactory().createTypeSystemDescription();
     tsd.addType(customDocAnnoTypeName, "", CAS.TYPE_NAME_DOCUMENT_ANNOTATION);
 
-    var cas = CasCreationUtils.createCas(tsd, null, null);
+    // Must enable V2 ID refs, otherwise the test will not fail. This causes FSes which are not in
+    // any index to still be serialized out. When reading this data back, UIMA will find the
+    // non-indexed DocumentAnnotation and add it back without checking whether it was actually
+    // indexed or not.
+    // Use the thread-local default instead of the system property: CASImpl reads the property
+    // only once during class initialization, so setting it here would affect all other tests
+    // running later in the same JVM if this test happens to be the first one to load CASImpl.
+    CAS cas;
+    try (var ctx = LowLevelCAS.ll_defaultV2IdRefs()) {
+      cas = CasCreationUtils.createCas(tsd, null, null);
+    }
 
     // Initialize the default document annotation
     // ... then immediately remove it from the indexes.
