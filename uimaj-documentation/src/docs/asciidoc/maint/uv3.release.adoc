@@ -416,6 +416,21 @@ Tags starting with `rel/` should be protected in all Apache UIMA git repositorie
 ====
 * {empty}
 +
+.Create the GitHub release for the `rel/` tag and mark it as latest
+[%collapsible]
+====
+Create a release on GitHub for the new `rel/` tag, using the `RELEASE_NOTES.md` of the tag as its description. With the GitHub CLI:
+
+----
+git show rel/uimaj-X.Y.Z:RELEASE_NOTES.md > notes.md
+gh release create rel/uimaj-X.Y.Z --repo apache/uima-uimaj --verify-tag \
+  --title "Apache UIMA Java SDK X.Y.Z" --notes-file notes.md --latest
+----
+
+Mark the release as **latest** if it is the newest version of the project. The project pages of the website link their "latest release notes" to `https://github.com/apache/[project]/releases/latest`, which leads to the release marked as latest. For a bug fix release of an older release line (e.g. 3.6.x while 3.7.x exists), use `--latest=false` instead.
+====
+* {empty}
++
 .Merge the release preparation pull request
 [%collapsible]
 ====
@@ -426,21 +441,47 @@ Merge the release preparation pull request just like any other PR via the GitHub
 .Update website
 [%collapsible]
 ====
-.Update downloads
-Update the download page of the UIMA website to make the new release artifacts available. This is done indirectly, by editing both the `downloads.xml` page and also by adding entries to the `xdocs/stylesheets/project.xml` page - follow the previous examples.
+The website is built from the `main` branch of link:https://github.com/apache/uima-site[apache/uima-site]. Every push to `main` builds and publishes it, so make the following changes in one pull request there. Do this after the artifacts have been copied to the dist spot, since the website build fetches the Javadoc from there.
 
 .Update documentation
-Also, things not needed to be mirrored go into our website: in the `docs/d` directory. Currently, this includes `the RELEASE_NOTES` (plus `issuesFixed`) for the release, the new documentation, and the Javadocs.
+Do not copy any documentation into the website. The website renders the manuals itself from the AsciiDoc sources at the release tag, and it takes the Javadoc from the binary release package on the ASF distribution servers. Add the new version to the project's `versions` list in `_data/docs.yml`:
 
-Copy `RELEASE_NOTES` and `issuesFixed` from the top level project (where the mvn `release:perform` was done from) in the directory `target/checkout/` ... to the the website in `docs/d/[project]-current`. The documentation for the latest release should always be in the `[project]-current` folder. A copy of that should be created under `https://svn.apache.org/repos/asf/uima/site/archive/docs/d/[project]-[version]`.
-
-.Example
 ----
-svn copy -m "Creating versioned copy of current release documentation in archive" https://svn.apache.org/repos/asf/uima/site/trunk/uima-website/docs/d/ruta-current https://svn.apache.org/repos/asf/uima/site/trunk/uima-website/docs/d/ruta-3.2.0
+  versions:
+    - { version: X.Y.Z, tag: rel/uimaj-X.Y.Z }
 ----
 
-.Update news
-Our main UIMA website has a **News** section that should be updated with news of the release. There are 2 place to update: One is the `index.xml` file, which has a one-line summary (at the bottom) that references a link within the `new.xml` page; and a new entry in the `news.xml` page itself. Follow previous examples.
+The first entry is the current version: the documentation pages and the old `/d/[project]-current/...` URLs lead to it. So add a new release at the top, but add a bug fix release of an older release line below the current version. Remove the oldest entry if its documentation should no longer be published.
+
+.Update downloads
+Replace the project's entry in `_data/downloads.yml` with the new version, release date and package names. The release notes link points to the `RELEASE_NOTES.md` at the release tag.
+
+----
+- name: UIMA Java SDK (incl. uimaFIT)
+  version: X.Y.Z
+  date: YYYY-MM-DD
+  dir: uimaj-X.Y.Z
+  notes: https://github.com/apache/uima-uimaj/blob/rel/uimaj-X.Y.Z/RELEASE_NOTES.md
+  docs: /docs/uimaj/X.Y.Z/
+  files:
+    - { label: Binary,  file: uimaj-X.Y.Z-bin.zip }
+    - { label: Source,  file: uimaj-X.Y.Z-source-release.zip }
+----
+
+.Add a news post
+Add a file `_posts/YYYY-MM-DD-uimaj-X-Y-Z.html`. The home page, the news page and the Atom feed pick it up automatically.
+
+----
+---
+title: "Apache UIMA Java SDK X.Y.Z released"
+---
+<p>The Apache UIMA team is happy to announce the release of the Apache UIMA Java SDK X.Y.Z.</p>
+
+<p>Please see the <a href="https://github.com/apache/uima-uimaj/releases/tag/rel/uimaj-X.Y.Z">release notes</a>
+  for more details of the changes.</p>
+----
+
+Once the pull request is merged, check that the new release appears on link:https://uima.apache.org[].
 ====
 * {empty}
 +
