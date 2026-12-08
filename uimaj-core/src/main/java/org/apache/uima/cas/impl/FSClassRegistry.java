@@ -41,6 +41,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.uima.UIMAFramework;
 import org.apache.uima.UIMARuntimeException;
@@ -704,7 +705,10 @@ public abstract class FSClassRegistry {
     var jcci = createJCasClassInfo(ti, cl, aSpiJCasClasses);
 
     if (null != jcci) {
-      type2jcci.put(ti.getJCasClassName(), jcci);
+      var existing = type2jcci.putIfAbsent(ti.getJCasClassName(), jcci);
+      if (existing != null) {
+        return existing;
+      }
       // non-creatable JCas types (e.g. FSList) do not have a valid jcasType
     }
     return jcci;
@@ -1819,7 +1823,7 @@ public abstract class FSClassRegistry {
       // cl_4pears_to_type2JCas :*/
       var cl2jcci = cl_to_type2JCas.get(cl);
       if (cl2jcci == null) {
-        cl2jcci = new HashMap<>();
+        cl2jcci = new ConcurrentHashMap<>();
         cl_to_type2JCas.put(cl, cl2jcci);
         if (cl_to_type2JCasStacks != null) {
           cl_to_type2JCasStacks.put(cl, new RuntimeException().getStackTrace());
