@@ -40,7 +40,9 @@ github:
     squash:  true
     merge:   true
     rebase:  false
-  del_branch_on_merge: true
+  pull_requests:
+    allow_update_branch: true
+    del_branch_on_merge: true
   rulesets:
     - name: "Branch Protection"
       type: branch
